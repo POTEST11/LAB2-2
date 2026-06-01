@@ -1,0 +1,73 @@
+import random
+import shutil
+from pathlib import Path
+
+def estructurar_dataset_cuaderno(ruta_origen_str: str, limite_instancias: int = 300):
+    ruta_origen = Path(ruta_origen_str)
+    
+    # Directorio base que espera el cuaderno
+    ruta_destino_base = Path("./content/labeled")
+    
+    # Las clases según la imagen que compartiste
+    clases = [
+        "airstrips", 
+        "deforestation", 
+        "forest", 
+        "illegal_mining", 
+        "illicit_crops_PCCA", 
+        "water"
+    ]
+    
+    # Validar que la ruta de origen exista
+    if not ruta_origen.exists() or not ruta_origen.is_dir():
+        print(f"Error: La ruta de origen '{ruta_origen}' no existe o no es un directorio.")
+        return
+
+    # Crear la carpeta ./content/labeled si no existe
+    ruta_destino_base.mkdir(parents=True, exist_ok=True)
+    print(f"Creando estructura en: {ruta_destino_base.resolve()}\n")
+
+    for clase in clases:
+        carpeta_origen_clase = ruta_origen / clase
+        carpeta_destino_clase = ruta_destino_base / clase
+        
+        # Crear la subcarpeta de la clase en el destino
+        carpeta_destino_clase.mkdir(parents=True, exist_ok=True)
+        
+        if not carpeta_origen_clase.exists():
+            print(f"⚠️ Advertencia: No se encontró la carpeta de origen para la clase '{clase}'.")
+            continue
+            
+        # Buscar todas las imágenes .tif en la carpeta de la clase
+        archivos_tif = list(carpeta_origen_clase.glob("*.tif"))
+        total_archivos = len(archivos_tif)
+        
+        if total_archivos == 0:
+            print(f"⚠️ Advertencia: No hay archivos .tif en '{clase}'.")
+            continue
+            
+        # Seleccionar aleatoriamente las 300 imágenes (o el máximo disponible si hay menos)
+        cantidad_a_copiar = min(limite_instancias, total_archivos)
+        archivos_seleccionados = random.sample(archivos_tif, cantidad_a_copiar)
+        
+        print(f"Procesando '{clase}': Seleccionadas {cantidad_a_copiar} de {total_archivos} imágenes.")
+        
+        # Copiar los archivos seleccionados al nuevo directorio
+        for archivo in archivos_seleccionados:
+            destino_archivo = carpeta_destino_clase / archivo.name
+            # shutil.copy2 preserva los metadatos del archivo original
+            shutil.copy2(archivo, destino_archivo)
+
+    print("\n✅ ¡Estructura 'content' generada con éxito!")
+    print(f"Lista para ser usada por el preprocesamiento del cuaderno.")
+
+if __name__ == "__main__":
+    # ⚠️ REEMPLAZA ESTA RUTA por la ruta global donde está tu carpeta con las 5000 imágenes
+    # Ejemplo en Windows: r"C:\Users\TuUsuario\Documentos\Dataset_Satelital"
+    # Ejemplo en Linux/Mac: "/home/usuario/documentos/dataset_satelital"
+    RUTA_ORIGEN = r"P:\PSP\U\ESPECIALIZACION EN IA\VISION CON DEEP LEARNING\AmazonCRIME_MS\input_data\AmazonCRIME_MS\AmazonCRIME_GeoTIFF" 
+    
+    # Semilla para que la selección aleatoria sea reproducible si vuelves a correr el script
+    random.seed(42) 
+    
+    estructurar_dataset_cuaderno(RUTA_ORIGEN, limite_instancias=300)
